@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tamil Fun for Kids 🎉</title>
+  <style>
+    :root{
+      --bg: linear-gradient(135deg,#FFF7E6,#E6FFFA);
+      --card:#fff;
+      --accent:#FF6B6B;
+      --accent2:#4D96FF;
+      --shadow: 0 6px 18px rgba(13,30,50,0.12);
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    html,body{height:100%;margin:0;background:var(--bg);}
+    .wrap{max-width:980px;margin:24px auto;padding:20px;}
+    header{display:flex;align-items:center;gap:16px}
+    h1{margin:0;font-size:clamp(20px,4vw,36px);}
+    p.lead{margin:4px 0 14px;color:#274149}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+    .card{background:var(--card);border-radius:14px;padding:14px;box-shadow:var(--shadow);}
+
+    .big-btn{display:inline-grid;place-items:center;padding:10px 14px;border-radius:12px;background:linear-gradient(180deg,var(--accent),#FF8F8F);color:white;font-weight:700;cursor:pointer;border:none}
+    .play-row{display:flex;gap:8px;flex-wrap:wrap}
+
+    /* Flashcards */
+    .flash {text-align:center;padding:18px;border-radius:12px}
+    .tamil{font-size:40px;margin:8px 0;font-weight:700}
+    .trans{font-size:18px;color:#49636A}
+
+    /* Memory grid */
+    .flipgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .tile{height:80px;border-radius:10px;background:#F7FAFC;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;user-select:none}
+    .hidden{background:linear-gradient(180deg,#CDEDF6,#E9F8FF);}
+
+    /* Quiz */
+    .choices{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    .choice{padding:10px;border-radius:10px;border:2px dashed transparent;cursor:pointer}
+    .choice:hover{border-color:#E2E8F0}
+
+    footer{margin-top:18px;color:#154D4D;font-size:14px}
+
+    /* Confetti simple */
+    .confetti{position:fixed;left:0;right:0;top:0;pointer-events:none;z-index:999}
+
+    .small{font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="font-size:44px;">🐘🌈</div>
+      <div>
+        <h1>Tamil Fun for Kids</h1>
+        <p class="lead">Learn simple Tamil words with sounds, games and giggles — no homework, just fun!</p>
+      </div>
+    </header>
+
+    <section class="grid" style="margin-top:18px">
+      <div class="card">
+        <h3>1) Flashcards — Tap to hear</h3>
+        <div class="flash">
+          <div id="wordT" class="tamil">அம்மா</div>
+          <div id="wordE" class="trans">Amma — Mom</div>
+
+          <div style="margin-top:10px" class="play-row">
+            <button class="big-btn" id="speakBtn">🔊 Say it</button>
+            <button class="big-btn" id="nextBtn" style="background:linear-gradient(180deg,var(--accent2),#79AFFF)">➡️ Next</button>
+          </div>
+        </div>
+        <p class="small">Tip: Your browser will use speech synthesis to say the Tamil words. If it sounds different, try changing your browser's voice/settings.</p>
+      </div>
+
+      <div class="card">
+        <h3>2) Match the pair — Click the correct Tamil</h3>
+        <div id="quizArea">
+          <div id="engWord" style="font-size:22px;margin:10px 0">Cat</div>
+          <div class="choices" id="choices"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>3) Memory flip — Find the pairs</h3>
+        <div class="flipgrid" id="flipgrid"></div>
+        <div style="margin-top:10px;display:flex;gap:8px"><button id="resetMemory" class="big-btn" style="background:linear-gradient(180deg,#FFD166,#FF9F1C)">🔁 Shuffle</button><div style="align-self:center;color:#4A5B5B">Clicks: <span id="clickCount">0</span></div></div>
+      </div>
+
+      <div class="card">
+        <h3>4) Quick quiz</h3>
+        <div id="quiz2">
+          <div style="font-size:20px">What is "kaḷi" (கலி)?</div>
+          <div class="choices" id="choices2">
+            <div class="choice">A) Smile</div>
+            <div class="choice">B) Dance</div>
+            <div class="choice">C) Fish</div>
+            <div class="choice">D) Tree</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>Made with ❤️ for curious kids — try pressing the buttons and listen. Save this file and open in a browser.</div>
+    </footer>
+  </div>
+
+  <div id="confetti" class="confetti"></div>
+
+  <script>
+    // Basic word list (Tamil, transliteration, English)
+    const WORDS = [
+      ['அம்மா','Amma','Mom'],
+      ['அப்பா','Appa','Dad'],
+      ['பூனை','Poonai','Cat'],
+      ['நாய்','Naai','Dog'],
+      ['பால்','Paal','Milk'],
+      ['பால்','Paal','Milk'],
+      ['நீலம்','Neelam','Blue'],
+      ['சிவப்பு','Sivappu','Red'],
+      ['ஒரு','Oru','One'],
+      ['இரண்டு','Irandu','Two'],
+    ];
+
+    // --- Flashcard logic ---
+    let idx = 0;
+    const wordT = document.getElementById('wordT');
+    const wordE = document.getElementById('wordE');
+    const speakBtn = document.getElementById('speakBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    function show(idxLocal){
+      const w = WORDS[idxLocal];
+      wordT.textContent = w[0];
+      wordE.textContent = w[1] + ' — ' + w[2];
+    }
+    show(idx);
+
+    function speakTamil(text){
+      if(!window.speechSynthesis){alert('Speech not supported in this browser.');return}
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ta-IN'; // Tamil
+      // try different voices if available
+      const voices = speechSynthesis.getVoices();
+      for(const v of voices){ if(v.lang.startsWith('ta')){ u.voice = v; break; } }
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }
+
+    speakBtn.addEventListener('click', ()=> speakTamil(WORDS[idx][0]));
+    nextBtn.addEventListener('click', ()=>{ idx = (idx+1) % WORDS.length; show(idx); });
+
+    // Also allow tapping the tamil word to hear
+    wordT.addEventListener('click', ()=> speakTamil(WORDS[idx][0]));
+
+    // --- Simple matching quiz ---
+    const quizWords = [
+      ['Cat','பூனை'],
+      ['Dog','நாய்'],
+      ['Milk','பால்'],
+      ['One','ஒரு']
+    ];
+    const engWord = document.getElementById('engWord');
+    const choices = document.getElementById('choices');
+
+    function pickMatch(){
+      const i = Math.floor(Math.random()*quizWords.length);
+      const pair = quizWords[i];
+      engWord.textContent = pair[0];
+      // make choices
+      const options = [pair[1]];
+      while(options.length < 4){
+        const r = quizWords[Math.floor(Math.random()*quizWords.length)][1];
+        if(!options.includes(r)) options.push(r);
+      }
+      shuffle(options);
+      choices.innerHTML = '';
+      options.forEach(opt=>{
+        const d = document.createElement('div'); d.className='choice'; d.textContent = opt;
+        d.addEventListener('click', ()=>{
+          if(opt === pair[1]){ celebrate(); speakTamil(opt); d.style.background='#E6FFED'; d.textContent = '✅ '+opt; setTimeout(pickMatch,800); }
+          else { d.style.background='#FFECEC'; d.textContent = '❌ '+opt; setTimeout(()=>d.style.background='',700); }
+        });
+        choices.appendChild(d);
+      });
+    }
+    pickMatch();
+
+    // --- Memory flip ---
+    const flipgrid = document.getElementById('flipgrid');
+    const resetMemory = document.getElementById('resetMemory');
+    let clickCount = 0;
+    document.getElementById('clickCount').textContent = clickCount;
+
+    function makeMemory(){
+      const pairs = [['🐱','பூனை'],['🐶','நாய்'],['🥛','பால்'],['🔵','நீலம்']];
+      const tiles = [];
+      pairs.forEach(p=>{ tiles.push({type:'emoji',val:p[0]}); tiles.push({type:'tamil',val:p[1]}); });
+      shuffle(tiles);
+      flipgrid.innerHTML='';
+      let first=null;
+      tiles.forEach((t, i)=>{
+        const el = document.createElement('div'); el.className='tile hidden'; el.dataset.idx=i; el.dataset.val=t.val; el.dataset.type=t.type;
+        el.textContent = t.type==='emoji'? t.val : 'க';
+        el.addEventListener('click', ()=>{
+          clickCount++; document.getElementById('clickCount').textContent = clickCount;
+          if(el.classList.contains('matched')) return;
+          el.textContent = t.val; el.style.background='#fff6';
+          if(!first){ first = el; }
+          else {
+            if(first.dataset.val === el.dataset.val){ // same card (shouldn't happen)
+              first=null; return;
+            }
+            // check pair by value matching across types
+            if(first.dataset.val === el.dataset.val){ // same val
+              first.classList.add('matched'); el.classList.add('matched'); celebrate(); first=null;
+            } else if(arePair(first.dataset.val, el.dataset.val)){
+              first.classList.add('matched'); el.classList.add('matched'); celebrate(); first=null;
+            } else {
+              setTimeout(()=>{ first.textContent = first.dataset.type==='emoji'? first.dataset.val : 'க'; el.textContent = el.dataset.type==='emoji'? el.dataset.val : 'க'; first.style.background=''; el.style.background=''; first=null },700);
+            }
+          }
+        });
+        flipgrid.appendChild(el);
+      });
+    }
+    function arePair(a,b){
+      const map = { '🐱':'பூனை','🐶':'நாய்','🥛':'பால்','🔵':'நீலம்' };
+      return (map[a] && map[a]===b) || (map[b] && map[b]===a);
+    }
+    resetMemory.addEventListener('click', ()=>{ clickCount=0; document.getElementById('clickCount').textContent=0; makeMemory(); });
+    makeMemory();
+
+    // --- Quick quiz logic ---
+    const choices2 = document.getElementById('choices2');
+    Array.from(choices2.children).forEach((c,i)=>{
+      c.addEventListener('click', ()=>{
+        const correctIndex = 1; // B) Dance
+        if(i===correctIndex){ c.style.background='#E6FFED'; c.textContent = '✅ '+c.textContent; celebrate(); }
+        else { c.style.background='#FFECEC'; c.textContent = '❌ '+c.textContent; }
+      });
+    });
+
+    // --- Helpers ---
+    function shuffle(arr){
+      for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
+      return arr;
+    }
+
+    // --- Confetti ---
+    function celebrate(){
+      const conf = document.getElementById('confetti');
+      for(let i=0;i<12;i++){
+        const s = document.createElement('div');
+        s.textContent = ['🎉','✨','🍬','⭐'][Math.floor(Math.random()*4)];
+        s.style.position='absolute'; s.style.left=(10+Math.random()*80)+'%'; s.style.top='0%'; s.style.fontSize=(12+Math.random()*24)+'px';
+        s.style.opacity = '0.95'; s.style.transform = 'translateY(0px) rotate('+Math.random()*180+'deg)';
+        conf.appendChild(s);
+        const dur = 900 + Math.random()*800;
+        s.animate([{transform:'translateY(0px) rotate(0deg)', opacity:1},{transform:'translateY(420px) rotate(360deg)', opacity:0}],{duration:dur, easing:'cubic-bezier(.2,.8,.2,1)'});
+        setTimeout(()=>s.remove(), dur+50);
+      }
+    }
+
+    // Accessibility: keyboard for flash next (space)
+    window.addEventListener('keydown', (e)=>{ if(e.code==='Space'){ e.preventDefault(); idx=(idx+1)%WORDS.length; show(idx); } });
+
+    // voice loading issue: ensure voices loaded
+    if (speechSynthesis && speechSynthesis.getVoices().length===0){
+      speechSynthesis.onvoiceschanged = ()=>{};
+    }
+
+  </script>
+</body>
+</html>
